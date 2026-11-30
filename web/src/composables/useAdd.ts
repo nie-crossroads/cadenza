@@ -78,8 +78,8 @@ export async function add(track: Track, quality: 'std' | 'hi' | 'hr'): Promise<v
   rowSeq[track.sourceId] = seq
 
   try {
-    // 添加传 sourceId 和所选音质；name / author / cover 由 Go 复核。
-    if (track.name.trim().length > 20 || track.author.trim().length > 20) {
+    // 添加传 sourceId 和所选音质；歌名和作者由 Go 复核，不上传封面。
+    if (track.name.trim().length > 40 || track.author.trim().length > 40) {
       s.phase = 'error'
       s.reason = mapAddError('BLOG_VALIDATION_FAILED')
       pushToast(s.reason, 'error')

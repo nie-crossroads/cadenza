@@ -18,7 +18,7 @@
  * POST /api/music/playable { sourceId, quality } → 200 { playable }
  *      只回答所选音质能不能播，不返回地址。
  * POST /api/music      { sourceId, quality }     → 200 { id } / 409 ADD_DUPLICATE
- *      ★ 添加只传 sourceId；name / author / cover 由 Go 复核，前端不重复提交。
+ *      ★ 添加只传 sourceId 和 quality。Go 复核歌名和作者，只上传音频，不传封面。
  *      失败体 { code }，code 必须落在 copy/messages.ts 的白名单里。
  *
  * 开发期：Vite 代理 /api → http://localhost:8080（见 vite.config.ts）。

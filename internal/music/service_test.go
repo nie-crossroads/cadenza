@@ -6,6 +6,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -39,17 +40,40 @@ func TestAddUploadsShortAddress(t *testing.T) {
 	if err != nil || id != 42 {
 		t.Fatalf("id %d err %v", id, err)
 	}
-	if blog.audio == "" || blog.audio == media.URL+"/a.mp3" {
+	if blog.audio == "" || blog.audio == media.URL+"/a.mp3" || !strings.Contains(blog.audio, "/blog/cadenza/") {
 		t.Fatalf("stored address %s", blog.audio)
 	}
-	if len(blog.audio) > 80 || len(blog.cover) > 100 {
-		t.Fatalf("too long audio %d cover %d", len(blog.audio), len(blog.cover))
+	if len(blog.audio) > 80 {
+		t.Fatalf("too long audio %d", len(blog.audio))
 	}
 	if blog.name != "aqua" || blog.author != "坂本龍一" {
 		t.Fatalf("metadata %s %s", blog.name, blog.author)
 	}
-	if len(store.objects) != 2 {
+	if len(store.objects) != 1 {
 		t.Fatalf("objects %d", len(store.objects))
+	}
+}
+
+func TestObjectKeyUsesDirectoryAndDigits(t *testing.T) {
+	key, err := objectKey("m", ".flac")
+	if err != nil {
+		t.Fatal(err)
+	}
+	const prefix = "blog/cadenza/"
+	if !strings.HasPrefix(key, prefix) || !strings.HasSuffix(key, ".flac") {
+		t.Fatalf("key %s", key)
+	}
+	name := strings.TrimSuffix(strings.TrimPrefix(key, prefix), ".flac")
+	if len(name) != 8 {
+		t.Fatalf("name %s", name)
+	}
+	for _, c := range name {
+		if c < '0' || c > '9' {
+			t.Fatalf("name %s", name)
+		}
+	}
+	if _, err := objectKey("m", ".jpg"); err == nil {
+		t.Fatal("image key accepted")
 	}
 }
 
@@ -310,14 +334,12 @@ type memBlog struct {
 	name   string
 	author string
 	audio  string
-	cover  string
 }
 
-func (b *memBlog) Save(_ context.Context, track Track, audioURL, coverURL string) (int64, error) {
+func (b *memBlog) Save(_ context.Context, track Track, audioURL string) (int64, error) {
 	b.name = track.Name
 	b.author = track.Author
 	b.audio = audioURL
-	b.cover = coverURL
 	if b.status != http.StatusOK {
 		return 0, mapBlogStatus(b.status)
 	}

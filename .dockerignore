@@ -1,0 +1,12 @@
+.git
+.cursor
+.workbuddy
+design
+.env
+.env.*
+!.env.example
+web/node_modules
+web/dist
+*.exe
+*.test
+coverage.out

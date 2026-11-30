@@ -6,7 +6,7 @@ import (
 )
 
 const (
-	maxNameRunes   = 20
+	maxNameRunes   = 40
 	sourceNetease  = "网易"
 	sourceQQ       = "ＱＱ"
 	sourceKugou    = "酷狗"
@@ -39,7 +39,7 @@ func Seconds(ms int64) int {
 	return int((ms + 500) / 1000)
 }
 
-// ChooseAuthor 优先保留能放进 varchar(20) 的作者。超长时只用第一位歌手。
+// ChooseAuthor 优先保留能放进 varchar(40) 的作者。超长时只用第一位歌手。
 func ChooseAuthor(names []string) string {
 	clean := make([]string, 0, len(names))
 	for _, name := range names {

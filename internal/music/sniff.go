@@ -43,29 +43,6 @@ func sniffAudio(data []byte, declared string) (ext, contentType string) {
 	return ".mp3", "audio/mpeg"
 }
 
-func sniffCover(data []byte, declared string) (ext, contentType string) {
-	switch {
-	case bytes.HasPrefix(data, []byte{0x89, 'P', 'N', 'G'}):
-		return ".png", "image/png"
-	case len(data) >= 12 && bytes.Equal(data[0:4], []byte("RIFF")) && bytes.Equal(data[8:12], []byte("WEBP")):
-		return ".webp", "image/webp"
-	case bytes.HasPrefix(data, []byte("GIF8")):
-		return ".gif", "image/gif"
-	case bytes.HasPrefix(data, []byte{0xFF, 0xD8, 0xFF}):
-		return ".jpg", "image/jpeg"
-	}
-	switch {
-	case stringsHas(declared, "png"):
-		return ".png", "image/png"
-	case stringsHas(declared, "webp"):
-		return ".webp", "image/webp"
-	case stringsHas(declared, "gif"):
-		return ".gif", "image/gif"
-	default:
-		return ".jpg", "image/jpeg"
-	}
-}
-
 func stringsHas(s, part string) bool {
 	return len(s) > 0 && len(part) > 0 && (len(s) >= len(part)) && (bytes.Contains(bytes.ToLower([]byte(s)), []byte(part)))
 }

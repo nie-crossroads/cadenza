@@ -12,7 +12,7 @@ import (
 
 // Blog 调用博客已有的添加接口，不连接博客数据库。
 type Blog interface {
-	Save(ctx context.Context, track Track, audioURL, coverURL string) (int64, error)
+	Save(ctx context.Context, track Track, audioURL string) (int64, error)
 }
 
 type blogClient struct {
@@ -36,16 +36,14 @@ type blogBody struct {
 	Name   string `json:"name"`
 	Author string `json:"author,omitempty"`
 	URL    string `json:"url"`
-	Cover  string `json:"cover,omitempty"`
 	Status int    `json:"status"`
 }
 
-func (b *blogClient) Save(ctx context.Context, track Track, audioURL, coverURL string) (int64, error) {
+func (b *blogClient) Save(ctx context.Context, track Track, audioURL string) (int64, error) {
 	payload := blogBody{
 		Name:   track.Name,
 		Author: track.Author,
 		URL:    audioURL,
-		Cover:  coverURL,
 		Status: 1,
 	}
 	raw, err := json.Marshal(payload)

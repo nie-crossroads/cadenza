@@ -3,6 +3,7 @@ package music
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -71,6 +72,24 @@ func (q *QQ) SearchPage(ctx context.Context, query string, offset, limit int) ([
 	return takeWindow(out, skip, limit), nil
 }
 
+// firstAudio 按标准、高品、Hi-Res 取第一条能播放的地址。添加会再按所选音质重取。
+func (q *QQ) firstAudio(ctx context.Context, sourceID string) (string, error) {
+	var last error
+	for _, quality := range []string{"std", "hi", "hr"} {
+		raw, err := q.AudioURL(ctx, sourceID, quality)
+		if err == nil && raw != "" {
+			return raw, nil
+		}
+		if err != nil && !errors.Is(err, ErrNotFound) {
+			last = err
+		}
+	}
+	if last != nil {
+		return "", last
+	}
+	return "", ErrNotFound
+}
+
 func (q *QQ) AudioURL(ctx context.Context, sourceID, quality string) (string, error) {
 	songmid, media, err := parseQQID(sourceID)
 	if err != nil {
@@ -90,7 +109,7 @@ func (q *QQ) Resolve(ctx context.Context, sourceID string) (Resolved, error) {
 	if err != nil {
 		return Resolved{}, ErrNotFound
 	}
-	audio, err := q.AudioURL(ctx, sourceID, "hi")
+	audio, err := q.firstAudio(ctx, sourceID)
 	if err != nil {
 		return Resolved{}, err
 	}

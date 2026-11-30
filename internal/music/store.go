@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"fmt"
 	"io"
+	"math/big"
 	"net/http"
 	"net/url"
 	"strings"
@@ -13,7 +14,9 @@ import (
 	"github.com/tencentyun/cos-go-sdk-v5"
 )
 
-// Store 把音频和封面放到对象存储，返回能放进博客字段的短地址。
+const audioPrefix = "blog/cadenza/"
+
+// Store 把音频放到对象存储，返回能放进博客 url 字段的短地址。
 type Store interface {
 	Put(ctx context.Context, kind string, ext string, body io.Reader, size int64, contentType string) (publicURL, key string, err error)
 	Delete(ctx context.Context, key string) error
@@ -44,9 +47,8 @@ func NewCOS(secretID, secretKey, bucket, region, domain string) (Store, error) {
 }
 
 func (s *cosStore) fits() bool {
-	audio := s.domain + "/m/aaaaaaaaaaaa.flac"
-	cover := s.domain + "/c/aaaaaaaaaaaa.webp"
-	return len(audio) <= 80 && len(cover) <= 100
+	audio := s.domain + "/" + audioPrefix + "00000000.flac"
+	return len(audio) <= 80
 }
 
 func (s *cosStore) Put(ctx context.Context, kind, ext string, body io.Reader, size int64, contentType string) (string, string, error) {
@@ -55,11 +57,7 @@ func (s *cosStore) Put(ctx context.Context, kind, ext string, body io.Reader, si
 		return "", "", err
 	}
 	public := s.domain + "/" + key
-	limit := 80
-	if kind == "c" {
-		limit = 100
-	}
-	if len(public) > limit {
+	if len(public) > 80 {
 		return "", "", fail(CodeBlogValidation, statusOf(CodeBlogValidation))
 	}
 	opt := &cos.ObjectPutOptions{
@@ -87,26 +85,25 @@ func (s *cosStore) Delete(ctx context.Context, key string) error {
 }
 
 func objectKey(kind, ext string) (string, error) {
-	if kind != "m" && kind != "c" {
+	if kind != "m" {
 		return "", fail(CodeUnknown, statusOf(CodeUnknown))
 	}
 	switch ext {
-	case ".mp3", ".flac", ".jpg", ".jpeg", ".png", ".webp", ".gif":
+	case ".mp3", ".flac":
 	default:
 		return "", fail(CodeUnknown, statusOf(CodeUnknown))
 	}
-	var buf [9]byte
-	if _, err := rand.Read(buf[:]); err != nil {
+	name, err := audioDigits()
+	if err != nil {
 		return "", err
 	}
-	return kind + "/" + base62(buf[:]) + ext, nil
+	return audioPrefix + name + ext, nil
 }
 
-func base62(b []byte) string {
-	const alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
-	out := make([]byte, len(b))
-	for i, v := range b {
-		out[i] = alphabet[int(v)%len(alphabet)]
+func audioDigits() (string, error) {
+	n, err := rand.Int(rand.Reader, big.NewInt(100_000_000))
+	if err != nil {
+		return "", err
 	}
-	return string(out)
+	return fmt.Sprintf("%08d", n.Int64()), nil
 }

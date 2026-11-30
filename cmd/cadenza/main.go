@@ -39,7 +39,6 @@ func newService(cfg config.Config) *music.Service {
 	svc := &music.Service{
 		Source:        music.NewCatalog(cfg.SourceKey),
 		MaxAudioBytes: cfg.MaxAudioBytes,
-		MaxCoverBytes: cfg.MaxCoverBytes,
 		SearchTimeout: cfg.SearchTimeout,
 		FetchTimeout:  cfg.FetchTimeout,
 	}

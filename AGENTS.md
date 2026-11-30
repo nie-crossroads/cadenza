@@ -51,10 +51,10 @@ REST 和 MCP 不带播放器。
 
 1. 搜索只返回曲目信息，不把源站播放地址交给浏览器，也不写入博客。
 2. 试听由 Go 向源站取音频再转发，必须支持 `Range`。
-3. 添加时 Go 下载音频和封面，上传到现有 COS，拿到短地址后调用博客添加接口。限制文件大小和超时。失败把原因返回给这一次操作。
+3. 添加时 Go 下载音频，上传到现有 COS，拿到短地址后调用博客添加接口。不上传封面，也不传封面字段。限制文件大小和超时。失败把原因返回给这一次操作。
 4. 按歌名加作者查重，已有则提示，不重复插入。
 
-源站地址会过期，不能存进 `blog_music`。COS 地址必须放进 `url` varchar(80) 和 `cover` varchar(100)。歌名、作者各不超过 20 个字符。
+源站地址会过期，不能存进 `blog_music`。音频的 COS 地址必须放进 `url` varchar(80)。歌名、作者各不超过 40 个字符。不写封面。
 
 ## 写入博客
 
@@ -62,7 +62,7 @@ Cadenza 不连接博客数据库，不改 `blog_music` 表。只调用：
 
 `POST /agent-blog/server/api/cadenza/music`
 
-请求头 `Authorization: Bearer <博客令牌>`。请求体：`name`、`author`、`url`、`cover`、`status`。不传 `lrc`。成功 HTTP 200，body 是新记录 id。同名同作者返回 409。
+请求头 `Authorization: Bearer <博客令牌>`。请求体：`name`、`author`、`url`、`status`。不传 `cover` 和 `lrc`。成功 HTTP 200，body 是新记录 id。同名同作者返回 409。
 
 ## 凭证
 

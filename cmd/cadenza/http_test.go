@@ -221,6 +221,6 @@ func (httpMemStore) Delete(context.Context, string) error { return nil }
 
 type httpMemBlog struct{}
 
-func (httpMemBlog) Save(context.Context, music.Track, string, string) (int64, error) {
+func (httpMemBlog) Save(context.Context, music.Track, string) (int64, error) {
 	return 9, nil
 }

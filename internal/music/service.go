@@ -28,7 +28,6 @@ type Service struct {
 	Blog          Blog
 	AllowPrivate  bool
 	MaxAudioBytes int64
-	MaxCoverBytes int64
 	SearchTimeout time.Duration
 	FetchTimeout  time.Duration
 
@@ -192,23 +191,6 @@ func (s *Service) Add(ctx context.Context, sourceID, quality string) (id int64, 
 		return 0, err
 	}
 	ext, contentType := sniffAudio(audio, audioType)
-	var cover []byte
-	var coverType string
-	if resolved.Cover != "" {
-		cover, coverType, err = s.download(ctx, resolved.Cover, s.maxCover())
-		if err != nil {
-			var f *Fail
-			if errors.As(err, &f) && f.Code == CodeTimeout {
-				return 0, err
-			}
-			if errors.As(err, &f) && f.Code != CodeTooLarge {
-				log.Printf("封面下载失败，继续写入歌曲")
-			}
-			cover = nil
-			err = nil
-		}
-	}
-
 	audioURL, audioKey, err := s.Store.Put(ctx, "m", ext, bytesReader(audio), int64(len(audio)), contentType)
 	if err != nil {
 		return 0, asFail(err, CodeCOSFailed)
@@ -218,26 +200,11 @@ func (s *Service) Add(ctx context.Context, sourceID, quality string) (id int64, 
 			s.deleteQuiet(audioKey)
 		}
 	}()
-
-	coverURL := ""
-	coverKey := ""
-	if len(cover) > 0 {
-		cext, ctype := sniffCover(cover, coverType)
-		coverURL, coverKey, err = s.Store.Put(ctx, "c", cext, bytesReader(cover), int64(len(cover)), ctype)
-		if err != nil {
-			return 0, asFail(err, CodeCOSFailed)
-		}
-		defer func() {
-			if err != nil && coverKey != "" {
-				s.deleteQuiet(coverKey)
-			}
-		}()
-	}
-	if len(audioURL) > 80 || len(coverURL) > 100 {
+	if len(audioURL) > 80 {
 		return 0, fail(CodeBlogValidation, statusOf(CodeBlogValidation))
 	}
 
-	id, err = s.Blog.Save(ctx, track, audioURL, coverURL)
+	id, err = s.Blog.Save(ctx, track, audioURL)
 	if err != nil {
 		return 0, asFail(err, CodeUnknown)
 	}
@@ -597,13 +564,6 @@ func (s *Service) maxAudio() int64 {
 		return 40 << 20
 	}
 	return s.MaxAudioBytes
-}
-
-func (s *Service) maxCover() int64 {
-	if s.MaxCoverBytes <= 0 {
-		return 2 << 20
-	}
-	return s.MaxCoverBytes
 }
 
 func trimQuery(q string) string {

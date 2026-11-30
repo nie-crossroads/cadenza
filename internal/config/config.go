@@ -9,10 +9,9 @@ import (
 )
 
 const (
-	defaultAddr        = ":8080"
 	defaultMaxAudio    = 40 << 20
-	defaultMaxCover    = 2 << 20
 	blogMusicPath      = "/agent-blog/server/api/cadenza/music"
+	prodBlogOrigin     = "https://crossroads.net.cn"
 	defaultSessionTTL  = 7 * 24 * time.Hour
 	defaultSearchLimit = 12 * time.Second
 	defaultFetchLimit  = 45 * time.Second
@@ -35,7 +34,6 @@ type Config struct {
 	BlogToken     string
 	SourceKey     string
 	MaxAudioBytes int64
-	MaxCoverBytes int64
 	SearchTimeout time.Duration
 	FetchTimeout  time.Duration
 	BlogTimeout   time.Duration
@@ -48,7 +46,7 @@ func Load() Config {
 
 func FromEnv() Config {
 	cfg := Config{
-		Addr:          env("CADENZA_ADDR", defaultAddr),
+		Addr:          env("CADENZA_ADDR", ":"+env("PORT", "8080")),
 		WebPassword:   strings.TrimSpace(os.Getenv("CADENZA_WEB_PASSWORD")),
 		AccessToken:   strings.TrimSpace(os.Getenv("CADENZA_ACCESS_TOKEN")),
 		CookieSecure:  strings.EqualFold(strings.TrimSpace(os.Getenv("CADENZA_COOKIE_SECURE")), "true"),
@@ -58,20 +56,16 @@ func FromEnv() Config {
 		COSBucket:     strings.TrimSpace(os.Getenv("CADENZA_COS_BUCKET")),
 		COSRegion:     strings.TrimSpace(os.Getenv("CADENZA_COS_REGION")),
 		COSDomain:     normalizeDomain(os.Getenv("CADENZA_COS_DOMAIN")),
-		BlogURL:       normalizeBlogURL(os.Getenv("CADENZA_BLOG_URL")),
+		BlogURL:       blogURLFromEnv(),
 		BlogToken:     strings.TrimSpace(os.Getenv("CADENZA_BLOG_TOKEN")),
 		SourceKey:     strings.TrimSpace(os.Getenv("CADENZA_SOURCE_KEY")),
 		MaxAudioBytes: envInt64("CADENZA_MAX_AUDIO_BYTES", defaultMaxAudio),
-		MaxCoverBytes: envInt64("CADENZA_MAX_COVER_BYTES", defaultMaxCover),
 		SearchTimeout: defaultSearchLimit,
 		FetchTimeout:  defaultFetchLimit,
 		BlogTimeout:   defaultBlogLimit,
 	}
 	if cfg.MaxAudioBytes < 1 {
 		cfg.MaxAudioBytes = defaultMaxAudio
-	}
-	if cfg.MaxCoverBytes < 1 {
-		cfg.MaxCoverBytes = defaultMaxCover
 	}
 	return cfg
 }
@@ -114,6 +108,24 @@ func normalizeDomain(raw string) string {
 		raw = "https://" + raw
 	}
 	return raw
+}
+
+// blogURLFromEnv 只切换站点源。CADENZA_ENV=production 时用部署地址，其余用本地地址。
+// 路径都由 normalizeBlogURL 补成 /agent-blog/server/api/cadenza/music。
+func blogURLFromEnv() string {
+	if productionEnv() {
+		return normalizeBlogURL(env("CADENZA_BLOG_URL_PROD", prodBlogOrigin))
+	}
+	return normalizeBlogURL(os.Getenv("CADENZA_BLOG_URL"))
+}
+
+func productionEnv() bool {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("CADENZA_ENV"))) {
+	case "production", "prod":
+		return true
+	default:
+		return false
+	}
 }
 
 func normalizeBlogURL(raw string) string {

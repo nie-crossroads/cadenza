@@ -80,7 +80,7 @@ func TestChooseAuthorAndQuality(t *testing.T) {
 	if got := ChooseAuthor([]string{"坂本龍一", "久石让"}); got != "坂本龍一、久石让" {
 		t.Fatal(got)
 	}
-	long := strings.Repeat("龙", 21)
+	long := strings.Repeat("龙", 41)
 	if ChooseAuthor([]string{long, "坂本龍一"}) != long {
 		t.Fatal("single long name stays intact")
 	}
