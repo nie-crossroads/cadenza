@@ -55,17 +55,46 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts
 
-      - name: Upload source and build
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Build linux binary
+        run: |
+          npm ci --prefix web
+          npm run build --prefix web
+          CGO_ENABLED=0 GOOS=linux GOARCH=amd64 \
+            go build -trimpath -ldflags="-s -w" -o cadenza ./cmd/cadenza
+
+      - name: Upload and restart
         run: |
           HOST="${DEPLOY_HOST:-124.222.86.239}"
           PORT="${DEPLOY_PORT:-22}"
           USER="${DEPLOY_USER:?请在仓库 Secrets 中设置 DEPLOY_USER}"
           SSH="ssh -p ${PORT} -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40"
           $SSH "${USER}@${HOST}" "mkdir -p /www/wwwroot/cadenza"
-          tar -czf - \
-            --exclude .git \
-            --exclude web/node_modules \
-            --exclude web/dist \
-            --exclude .env \
-            . | $SSH "${USER}@${HOST}" "tar -xzf - -C /www/wwwroot/cadenza"
-          $SSH "${USER}@${HOST}" "cd /www/wwwroot/cadenza && cp deploy/compose.yml compose.yml && docker build -t cadenza:latest . && docker compose up -d && docker image prune -f"
+          gzip -c cadenza | $SSH "${USER}@${HOST}" "gunzip -c > /www/wwwroot/cadenza/cadenza.tmp && mv /www/wwwroot/cadenza/cadenza.tmp /www/wwwroot/cadenza/cadenza && chmod 755 /www/wwwroot/cadenza/cadenza"
+          $SSH "${USER}@${HOST}" "bash -s" <<'EOF'
+          set -e
+          env_file=/www/wwwroot/cadenza/.env
+          touch "$env_file"
+          grep -q '^CADENZA_ADDR=' "$env_file" || echo 'CADENZA_ADDR=:8090' >> "$env_file"
+          grep -q '^CADENZA_ENV=' "$env_file" || echo 'CADENZA_ENV=production' >> "$env_file"
+          script=/www/server/go_project/vhost/scripts/cadenza.sh
+          if [ ! -f "$script" ]; then
+            echo "程序已上传。宝塔里还没有名为 cadenza 的 Go 项目，添加后才会启动。"
+            exit 0
+          fi
+          if [ -f /var/tmp/gopids/cadenza.pid ]; then
+            kill "$(cat /var/tmp/gopids/cadenza.pid)" 2>/dev/null || true
+            sleep 1
+          fi
+          bash "$script"
+          EOF
