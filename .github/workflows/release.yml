@@ -1,0 +1,74 @@
+name: release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+        working-directory: web
+      - run: npm run typecheck
+        working-directory: web
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+      - run: go test ./...
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: |
+          docker build \
+            --build-arg NPM_REGISTRY=https://registry.npmjs.org/ \
+            --build-arg GOPROXY=https://proxy.golang.org,direct \
+            -t cadenza:latest .
+          docker save cadenza:latest | gzip > cadenza.tar.gz
+
+      - name: Setup SSH
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.DEPLOY_SSH_KEY }}
+
+      - name: Trust host key
+        run: |
+          HOST="${DEPLOY_HOST:-124.222.86.239}"
+          PORT="${DEPLOY_PORT:-22}"
+          mkdir -p ~/.ssh
+          ssh-keyscan -p "$PORT" -H "$HOST" >> ~/.ssh/known_hosts
+
+      - name: Upload and restart
+        run: |
+          HOST="${DEPLOY_HOST:-124.222.86.239}"
+          PORT="${DEPLOY_PORT:-22}"
+          USER="${DEPLOY_USER:?请在仓库 Secrets 中设置 DEPLOY_USER}"
+          SSH="ssh -p ${PORT} -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40"
+          $SSH "${USER}@${HOST}" "mkdir -p /www/wwwroot/cadenza"
+          rsync -az -e "$SSH" cadenza.tar.gz deploy/compose.yml "${USER}@${HOST}:/www/wwwroot/cadenza/"
+          $SSH "${USER}@${HOST}" "cd /www/wwwroot/cadenza && gunzip -c cadenza.tar.gz | docker load && docker compose up -d && rm -f cadenza.tar.gz && docker image prune -f"

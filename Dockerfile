@@ -2,7 +2,8 @@ FROM node:22-alpine AS web
 
 WORKDIR /src/web
 COPY web/package.json web/package-lock.json ./
-RUN npm config set registry https://mirrors.cloud.tencent.com/npm/ \
+ARG NPM_REGISTRY=https://mirrors.cloud.tencent.com/npm/
+RUN npm config set registry "$NPM_REGISTRY" \
     && npm ci
 COPY web/ ./
 RUN npm run build
@@ -10,7 +11,8 @@ RUN npm run build
 FROM golang:1.27-alpine AS build
 
 WORKDIR /src
-ENV GOPROXY=https://goproxy.cn,direct
+ARG GOPROXY=https://goproxy.cn,direct
+ENV GOPROXY=$GOPROXY
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
