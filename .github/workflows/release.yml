@@ -80,7 +80,9 @@ jobs:
           USER="${DEPLOY_USER:?请在仓库 Secrets 中设置 DEPLOY_USER}"
           SSH="ssh -p ${PORT} -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 -o ServerAliveCountMax=40"
           $SSH "${USER}@${HOST}" "mkdir -p /www/wwwroot/cadenza"
-          gzip -c cadenza | $SSH "${USER}@${HOST}" "gunzip -c > /www/wwwroot/cadenza/cadenza.tmp && mv /www/wwwroot/cadenza/cadenza.tmp /www/wwwroot/cadenza/cadenza && chmod 755 /www/wwwroot/cadenza/cadenza"
+          gzip -c cadenza > cadenza.gz
+          scp -P "$PORT" -o BatchMode=yes cadenza.gz "${USER}@${HOST}:/tmp/cadenza.gz"
+          $SSH "${USER}@${HOST}" "gunzip -c /tmp/cadenza.gz > /www/wwwroot/cadenza/cadenza.new && mv /www/wwwroot/cadenza/cadenza.new /www/wwwroot/cadenza/cadenza && chmod 755 /www/wwwroot/cadenza/cadenza && rm -f /tmp/cadenza.gz"
           $SSH "${USER}@${HOST}" "bash -s" <<'EOF'
           set -e
           env_file=/www/wwwroot/cadenza/.env
