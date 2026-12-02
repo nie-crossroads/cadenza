@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="192 196 1154 1154">
+  <defs>
+    <path id="mark" d="
+      M 317 975
+      C 306 975 294 964 288 950
+      C 284 941 285 931 289 918
+      L 444 451
+      C 466 386 517 347 581 347
+      C 630 347 676 376 699 412
+      C 718 442 732 472 748 499
+      Q 752 505 756 499
+      C 782 467 828 452 876 446
+      Q 886 445 885 435
+      L 864 316
+      C 854 273 893 248 923 248
+      C 954 248 1004 262 1018 281
+      C 1030 297 1044 338 1063 367
+      C 1093 411 1133 411 1173 414
+      C 1210 415 1230 446 1230 483
+      C 1230 523 1204 554 1167 554
+      L 1063 554
+      C 1029 554 1004 582 1011 619
+      L 1058 882
+      C 1073 952 1082 1010 1066 1079
+      C 1036 1213 928 1298 772 1298
+      C 625 1298 516 1208 516 1096
+      C 516 989 604 909 730 876
+      C 704 861 691 842 680 821
+      C 663 786 650 778 628 795
+      C 580 829 529 895 484 969
+      C 481 975 473 974 475 968
+      L 573 577
+      C 577 562 587 562 593 571
+      L 716 806
+      C 733 839 748 850 778 851
+      C 826 851 848 803 883 746
+      C 887 740 894 744 894 750
+      L 894 876
+      C 894 935 877 963 834 978
+      C 785 995 750 1011 727 1042
+      C 690 1094 722 1136 775 1136
+      C 847 1136 915 1079 937 995
+      C 958 913 949 822 931 709
+      L 907 557
+      C 904 539 900 533 888 543
+      C 870 557 833 610 804 654
+      C 798 663 791 663 786 655
+      C 752 586 717 517 683 454
+      C 659 410 621 389 576 389
+      C 524 389 482 423 467 473
+      L 334 960
+      Q 329 975 317 975 Z
+      M 1154 664
+      C 1183 682 1190 713 1200 745
+      L 1252 915
+      C 1257 932 1249 944 1238 946
+      C 1227 948 1219 941 1215 928
+      L 1148 670
+      Q 1146 659 1154 664 Z"/>
+    <linearGradient id="base" gradientUnits="userSpaceOnUse" x1="491" y1="406" x2="1100" y2="1245">
+      <stop stop-color="#080b49"/>
+      <stop offset=".17" stop-color="#120d65"/>
+      <stop offset=".31" stop-color="#211181"/>
+      <stop offset=".43" stop-color="#4e1aab"/>
+      <stop offset=".53" stop-color="#7544c7"/>
+      <stop offset=".63" stop-color="#5265d2"/>
+      <stop offset=".74" stop-color="#3a9ce6"/>
+      <stop offset=".85" stop-color="#37d7fc"/>
+      <stop offset=".95" stop-color="#4bffff"/>
+      <stop offset="1" stop-color="#75ffff"/>
+    </linearGradient>
+    <radialGradient id="violet" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(1040 445) rotate(-22) scale(435 249)">
+      <stop stop-color="#ac29db"/>
+      <stop offset=".43" stop-color="#8817d9" stop-opacity=".79"/>
+      <stop offset="1" stop-color="#7617da" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="blue" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(1244 548) rotate(-32) scale(223 121)">
+      <stop stop-color="#48def9"/>
+      <stop offset=".50" stop-color="#64b7f5" stop-opacity=".76"/>
+      <stop offset="1" stop-color="#64b7f5" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="cyan" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(1070 1055) rotate(-48) scale(295 163)">
+      <stop stop-color="#6bffff"/>
+      <stop offset=".42" stop-color="#34ffff" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#34ffff" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <use href="#mark" fill="url(#base)"/>
+  <use href="#mark" fill="url(#violet)"/>
+  <use href="#mark" fill="url(#blue)"/>
+  <use href="#mark" fill="url(#cyan)"/>
+</svg>
