@@ -13,7 +13,7 @@ import {
   showUnplayable,
 } from './useConfirm'
 import { handleApiFailure, useSession } from './useSession'
-import { pushToast } from './useToast'
+import { dismissToast, pushToast } from './useToast'
 
 /**
  * 逐行独立的添加五态，模块级内存单例。
@@ -76,20 +76,22 @@ export async function add(track: Track, quality: 'std' | 'hi' | 'hr'): Promise<v
   s.reason = ''
   const seq = ++globalSeq
   rowSeq[track.sourceId] = seq
+  const who = track.author ? `${track.name} · ${track.author}` : track.name
+  const pendingToast = pushToast(COPY.addPending, 'neutral', who, 'bottom', true)
+  let done: (() => void) | null = null
 
   try {
     // 添加传 sourceId 和所选音质；歌名和作者由 Go 复核，不上传封面。
     if (track.name.trim().length > 40 || track.author.trim().length > 40) {
       s.phase = 'error'
       s.reason = mapAddError('BLOG_VALIDATION_FAILED')
-      pushToast(s.reason, 'error')
+      done = () => pushToast(s.reason, 'error')
       return
     }
     await apiAdd(track.sourceId, quality)
     if (rowSeq[track.sourceId] !== seq) return
     s.phase = 'success'
-    const who = track.author ? `${track.name} · ${track.author}` : track.name
-    pushToast(COPY.toastAdded, 'success', who)
+    done = () => pushToast(COPY.toastAdded, 'success', who)
   } catch (err) {
     if (rowSeq[track.sourceId] !== seq) return
     const code = err instanceof ApiError ? err.code : 'NETWORK_ERROR'
@@ -101,16 +103,18 @@ export async function add(track: Track, quality: 'std' | 'hi' | 'hr'): Promise<v
       return
     }
     if (code === DUPLICATE_CODE) {
-      // 409 幂等：不用红不用绿、不弹 Toast；补充中性解释，终态保持。
       s.phase = 'duplicate'
       s.reason = COPY.addDuplicateNote
+      done = () => pushToast(COPY.addDuplicate, 'neutral', COPY.addDuplicateNote)
       return
     }
     s.phase = 'error'
     s.reason = mapAddError(code)
-    // F4：失败额外给一条 error tone Toast（6s / assertive），行内原因仍保留。
-    // 409 duplicate 在此之上已 return，仍不弹 Toast。
-    pushToast(COPY.toastAddFailed, 'error', s.reason)
+    // 失败额外给一条 error tone Toast（6s / assertive），行内原因仍保留。
+    done = () => pushToast(COPY.toastAddFailed, 'error', s.reason)
+  } finally {
+    dismissToast(pendingToast)
+    done?.()
   }
 }
 

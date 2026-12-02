@@ -34,15 +34,15 @@ function step(dir: -1 | 1): void {
   const next = search.items[queueIndex.value + dir]
   if (next) playTrack(next)
 }
-function addLabel(): string {
+function addLabel(idle: string = COPY.saveToBlog): string {
   const track = state.track
-  if (!track) return COPY.saveToBlog
+  if (!track) return idle
   const phase = getAddState(track.sourceId).phase
   if (phase === 'success') return COPY.addSuccess
   if (phase === 'duplicate') return COPY.addDuplicate
   if (phase === 'pending') return COPY.addPending
   if (phase === 'error') return COPY.addError
-  return COPY.saveToBlog
+  return idle
 }
 
 function onSeek(next: number): void {
@@ -119,7 +119,7 @@ function mark(name: string): string {
           :disabled="getAddState(state.track!.sourceId).phase === 'pending' || getAddState(state.track!.sourceId).phase === 'success' || getAddState(state.track!.sourceId).phase === 'duplicate'"
           @click="onAdd"
         >
-          {{ getAddState(state.track!.sourceId).phase === 'success' ? COPY.addSuccess : COPY.addToBlog }}
+          {{ addLabel(COPY.addToBlog) }}
         </button>
         <button v-if="state.status === 'error'" type="button" class="primary" @click="retryPreview">{{ COPY.retry }}</button>
       </div>

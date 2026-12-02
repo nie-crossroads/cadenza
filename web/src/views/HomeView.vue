@@ -20,14 +20,19 @@ const { state } = useSearch()
 const authed = computed(() => useSession().state.status === 'authenticated')
 const searchRef = ref<InstanceType<typeof SearchPill> | null>(null)
 const source = ref('all')
-const picked = ref<string[]>([...COPY.defaultSources])
+const sourceNames = import.meta.env.VITE_API_MODE === 'mock'
+  ? ['谱架甲', '谱架乙', '谱架丙', ...COPY.sourceNames]
+  : COPY.sourceNames
+const picked = ref<string[]>(import.meta.env.VITE_API_MODE === 'mock'
+  ? ['谱架甲', '谱架乙', '谱架丙', ...COPY.defaultSources]
+  : [...COPY.defaultSources])
 const pickerOpen = ref(false)
 const draft = ref<string[]>([])
 const platsRef = ref<HTMLElement | null>(null)
 const phone = ref(false)
 const rail = reactive({ overflow: false, thumb: 100, x: 0 })
-const allDraft = computed(() => draft.value.length === COPY.sourceNames.length)
-const allPicked = computed(() => picked.value.length === COPY.sourceNames.length)
+const allDraft = computed(() => draft.value.length === sourceNames.length)
+const allPicked = computed(() => picked.value.length === sourceNames.length)
 const showRail = computed(() => phone.value && allPicked.value && rail.overflow)
 
 function openPicker(): void {
@@ -42,12 +47,12 @@ function toggleDraft(name: string): void {
 }
 
 function toggleAllDraft(): void {
-  draft.value = allDraft.value ? [] : [...COPY.sourceNames]
+  draft.value = allDraft.value ? [] : [...sourceNames]
 }
 
 function applySources(): void {
   const chosen = new Set(draft.value)
-  picked.value = COPY.sourceNames.filter((name) => chosen.has(name))
+  picked.value = sourceNames.filter((name) => chosen.has(name))
   if (source.value !== 'all' && !picked.value.includes(source.value)) source.value = 'all'
   pickerOpen.value = false
 }
@@ -246,7 +251,7 @@ watch(() => state.phase, (phase) => {
             <span>{{ COPY.allSources }}</span>
             <input class="box" type="checkbox" :checked="allDraft" @change="toggleAllDraft" />
           </label>
-          <label v-for="name in COPY.sourceNames" :key="name" class="opt">
+          <label v-for="name in sourceNames" :key="name" class="opt">
             <span class="lead">
               <i class="dot" :style="{ background: sourceColor(name) }" />
               <span>{{ name }}</span>

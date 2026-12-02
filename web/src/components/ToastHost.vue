@@ -5,7 +5,7 @@ import { useToast } from '../composables/useToast'
 
 /**
  * 试听失败贴在顶栏下方；其余 Toast 居中底部、播放条上方。
- * error tone 6s 且把容器 aria-live 提升为 assertive；duplicate 不产生任何 Toast。
+ * error tone 6s 且把容器 aria-live 提升为 assertive。重复添加用中性 Toast。
  */
 const { state, dismissToast } = useToast()
 const topItems = computed(() => state.items.filter((item) => item.place === 'top').slice().reverse())
@@ -29,8 +29,9 @@ const bottomError = computed(() => bottomItems.value.some((item) => item.tone ==
       class="toast"
       :class="`is-${item.tone}`"
     >
+      <i v-if="item.sticky" class="spin" />
       <svg
-        v-if="item.tone === 'success'"
+        v-else-if="item.tone === 'success'"
         class="ico"
         viewBox="0 0 16 16"
         aria-hidden="true"
@@ -76,8 +77,9 @@ const bottomError = computed(() => bottomItems.value.some((item) => item.tone ==
       class="toast"
       :class="`is-${item.tone}`"
     >
+      <i v-if="item.sticky" class="spin" />
       <svg
-        v-if="item.tone === 'success'"
+        v-else-if="item.tone === 'success'"
         class="ico"
         viewBox="0 0 16 16"
         aria-hidden="true"
@@ -168,6 +170,16 @@ const bottomError = computed(() => bottomItems.value.some((item) => item.tone ==
   .notice-leave-active { transition: none; }
 }
 .ico { width: 16px; height: 16px; flex: none; }
+.spin {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  border: 1.5px solid var(--line-3);
+  border-top-color: var(--acc);
+  animation: sp .7s linear infinite;
+}
+@keyframes sp { to { transform: rotate(360deg); } }
 .toast.is-success .ico { color: var(--ok); }
 .toast.is-error .ico { color: var(--err); }
 .body { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }

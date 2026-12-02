@@ -38,6 +38,13 @@ function tone(code: string): string {
 async function onAdd(track: Track): Promise<void> {
   await requestAdd(track)
 }
+function rowNote(sourceId: string): string {
+  const state = getAddState(sourceId)
+  if (state.phase === 'pending') return COPY.addPending
+  if (state.phase === 'duplicate') return COPY.addDuplicateNote
+  if (state.phase === 'error') return state.reason
+  return ''
+}
 </script>
 
 <template>
@@ -88,12 +95,12 @@ async function onAdd(track: Track): Promise<void> {
           v-else-if="authed"
           type="button"
           class="add reveal"
-          :class="`is-${getAddState(row.primary.sourceId).phase}`"
+          :class="[`is-${getAddState(row.primary.sourceId).phase}`, { stay: getAddState(row.primary.sourceId).phase !== 'idle' }]"
           :disabled="getAddState(row.primary.sourceId).phase === 'pending' || getAddState(row.primary.sourceId).phase === 'success' || getAddState(row.primary.sourceId).phase === 'duplicate'"
           :aria-label="getAddState(row.primary.sourceId).phase === 'error' ? A11Y.retryAdd(row.primary.name) : A11Y.addTrack(row.primary.name)"
           @click="onAdd(row.primary)"
         >
-          <i v-if="getAddState(row.primary.sourceId).phase === 'pending'" class="spin" />
+          <template v-if="getAddState(row.primary.sourceId).phase === 'pending'"><i class="spin" />{{ COPY.addPending }}</template>
           <template v-else-if="getAddState(row.primary.sourceId).phase === 'success'">{{ COPY.addSuccess }}</template>
           <template v-else-if="getAddState(row.primary.sourceId).phase === 'duplicate'">{{ COPY.addDuplicate }}</template>
           <template v-else-if="getAddState(row.primary.sourceId).phase === 'error'">{{ COPY.addError }}</template>
@@ -106,13 +113,14 @@ async function onAdd(track: Track): Promise<void> {
           v-if="authed && !merged"
           type="button"
           class="round add-round reveal"
-          :class="`is-${getAddState(row.primary.sourceId).phase}`"
+          :class="[`is-${getAddState(row.primary.sourceId).phase}`, { stay: getAddState(row.primary.sourceId).phase !== 'idle' }]"
           :aria-label="A11Y.addTrack(row.primary.name)"
           :disabled="getAddState(row.primary.sourceId).phase === 'pending' || getAddState(row.primary.sourceId).phase === 'success' || getAddState(row.primary.sourceId).phase === 'duplicate'"
           @click="onAdd(row.primary)"
         >
           <i v-if="getAddState(row.primary.sourceId).phase === 'pending'" class="spin" />
           <svg v-else-if="getAddState(row.primary.sourceId).phase === 'success'" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <svg v-else-if="getAddState(row.primary.sourceId).phase === 'duplicate'" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2" /><path d="M8 12h8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" /></svg>
           <svg v-else viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.4" /></svg>
         </button>
         <button v-if="merged" type="button" class="round toggle" :aria-label="open ? COPY.groupFold : COPY.pickSource" @click="open = !open">
@@ -141,18 +149,19 @@ async function onAdd(track: Track): Promise<void> {
               v-if="authed"
               type="button"
               class="mini addlet reveal"
-              :class="`is-${getAddState(track.sourceId).phase}`"
+              :class="[`is-${getAddState(track.sourceId).phase}`, { stay: getAddState(track.sourceId).phase !== 'idle' }]"
               :disabled="getAddState(track.sourceId).phase === 'pending' || getAddState(track.sourceId).phase === 'success' || getAddState(track.sourceId).phase === 'duplicate'"
               @click="onAdd(track)"
             >
-              {{ getAddState(track.sourceId).phase === 'success' ? COPY.addSuccess : getAddState(track.sourceId).phase === 'duplicate' ? COPY.addDuplicate : getAddState(track.sourceId).phase === 'error' ? COPY.addError : COPY.addIdle }}
+              {{ getAddState(track.sourceId).phase === 'pending' ? COPY.addPending : getAddState(track.sourceId).phase === 'success' ? COPY.addSuccess : getAddState(track.sourceId).phase === 'duplicate' ? COPY.addDuplicate : getAddState(track.sourceId).phase === 'error' ? COPY.addError : COPY.addIdle }}
             </button>
           </div>
+          <span v-if="rowNote(track.sourceId)" class="reason inline" :class="`is-${getAddState(track.sourceId).phase}`">{{ rowNote(track.sourceId) }}</span>
         </div>
       </div>
     </div>
-    <p v-if="authed && !merged && getAddState(row.primary.sourceId).phase === 'error'" class="reason">
-      {{ getAddState(row.primary.sourceId).reason }}
+    <p v-if="authed && !merged && rowNote(row.primary.sourceId)" class="reason" :class="`is-${getAddState(row.primary.sourceId).phase}`">
+      {{ rowNote(row.primary.sourceId) }}
     </p>
   </div>
 </template>
@@ -320,6 +329,11 @@ button.name:hover { color: var(--acc); }
   visibility: hidden;
   pointer-events: none;
 }
+.reveal.stay {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
 .row:hover > .act .reveal,
 .row:hover > .acts .reveal,
 .row:focus-within > .act .reveal,
@@ -380,6 +394,12 @@ button.name:hover { color: var(--acc); }
 .mini.is-success { color: var(--ok); background: var(--ok-soft); border-color: rgba(95, 214, 164, .28); }
 .mini.is-duplicate { color: var(--warn); }
 .reason { margin: 0 10px 6px 90px; font-size: 11px; color: var(--err); }
+.reason.is-pending { color: var(--acc); font-size: 12px; }
+.reason.is-duplicate { color: var(--warn); }
+.reason.inline {
+  margin: 2px 0 0;
+  grid-column: 1 / -1;
+}
 @media (hover: none), (max-width: 767px) {
   .reveal { opacity: 1; visibility: visible; pointer-events: auto; }
 }
